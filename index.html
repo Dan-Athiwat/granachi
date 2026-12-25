@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Granachi">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Granachi 3D","short_name":"Granachi","display":"fullscreen","orientation":"landscape","background_color":"#000000","theme_color":"#000000"}'>
+  <title>Granachi 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Kanit:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="rotateNotice">
+  <div class="phone-icon"></div>
+  <h2>กรุณาหมุนหน้าจอเป็นแนวนอน</h2>
+  <p style="color:#aaa; margin-top:6px;">เพื่อให้บังคับจอยสติ๊กและมุมกล้องได้สะดวกที่สุด</p>
+</div>
+
+<!-- ไฟล์เสียงเพลงหน้าเมนู & เพลงไล่ล่า -->
+<audio id="menuBgm" src="sound/menu_bgm.mp3" loop preload="auto"></audio>
+<audio id="chaseBgm" src="sound/chase_bgm.mp3" loop preload="auto"></audio>
+
+<!-- 1. หน้าเมนูหลัก: PLAY | PLAY ONLINE | EXIT -->
+<div id="mainMenu" class="menu-screen">
+  <div class="logo-box">
+    <img id="logoImg" src="texture/logo.png" alt="Granachi" onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');">
+    <div id="logoFallback" class="hidden">GRANACHI</div>
+  </div>
+  <button class="granny-btn" id="playBtn">PLAY</button>
+  <button class="granny-btn online-accent" id="playOnlineBtn">PLAY ONLINE</button>
+  <button class="granny-btn" id="exitBtn">EXIT</button>
+</div>
+
+<!-- 2. หน้าเลือกโหมดออฟไลน์ -->
+<div id="modeMenu" class="menu-screen hidden">
+  <div class="mode-panel">
+    <div class="mode-title">เลือกความยาก (เลือกได้ 1 โหมด)</div>
+    <div class="check-row" data-mode="easy">
+      <span>Easy — ยายเดินช้า</span><div class="chk-box"></div>
+    </div>
+    <div class="check-row selected" data-mode="normal">
+      <span>Normal — ยายเดินปานกลาง</span><div class="chk-box">✓</div>
+    </div>
+    <div class="check-row" data-mode="hard">
+      <span>Hard — ยายเดินเร็ว + กรงเหล็กประตู</span><div class="chk-box"></div>
+    </div>
+    <div class="check-row" data-mode="extreme">
+      <span>Extreme — ยายโคตรเร็ว + กรงเหล็กประตู</span><div class="chk-box"></div>
+    </div>
+
+    <div class="check-row nightmare-row" id="nightmareRow">
+      <span>Nightmare — บ้านสยองขวัญ</span><div class="chk-box" id="nightmareChk"></div>
+    </div>
+    <div class="check-row lock-row" id="lockRow">
+      <span>Lock Mode — ล็อกโหมดรู้พิกัดเรา</span><div class="chk-box" id="lockChk"></div>
+    </div>
+
+    <div class="mode-actions">
+      <button class="granny-btn th-font" id="backToMainBtn">ย้อนกลับ</button>
+      <button class="granny-btn th-font btn-go" id="nextStartBtn">ถัดไป</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. หน้า Play Online (ซ้าย: สร้างห้อง & เซิร์ฟเวอร์ | ขวา: รายชื่อเซิร์ฟเวอร์ / ใส่เลขห้อง 6 หลัก / ตั้งค่าห้อง) -->
+<div id="onlineMenu" class="menu-screen online-screen hidden">
+  <div class="online-shell">
+
+    <!-- ฝั่งซ้าย -->
+    <div class="online-left">
+      <div class="online-header">
+        <div class="online-title">PLAY ONLINE</div>
+        <div class="online-conn-row">
+          <span id="onlineStatusDot" class="conn-dot offline"></span>
+          <span id="onlineStatusText">กำลังตรวจสอบสัญญาณ...</span>
+        </div>
+        <div id="myPlayerBadge" class="my-player-badge">Player ----</div>
+      </div>
+
+      <button class="granny-btn th-font online-side-btn btn-go" id="createRoomBtn">+ สร้างห้อง</button>
+      <button class="granny-btn th-font online-side-btn" id="showServersBtn">แสดงเซิร์ฟเวอร์ทั้งหมด</button>
+      <button class="granny-btn th-font online-side-btn online-back-btn" id="onlineBackMainBtn">กลับหน้าหลัก</button>
+    </div>
+
+    <!-- ฝั่งขวา -->
+    <div class="online-right">
+
+      <!-- View A: รายการเซิร์ฟเวอร์ทั้งหมด + ปุ่มใส่เลขห้อง -->
+      <div id="onlineLobbyView" class="online-view">
+        <div class="online-right-head">
+          <div>
+            <div class="mode-title" style="margin:0;">เซิร์ฟเวอร์ทั้งหมด</div>
+            <div class="online-sub">กดเซิร์ฟเวอร์เพื่อเกิดในห้องนอนทันที</div>
+          </div>
+          <div class="online-right-head-actions">
+            <span id="serverCountBadge" class="count-badge">0 ห้อง</span>
+            <button class="granny-btn th-font btn-code" id="openJoinCodeBtn">ใส่เลขห้อง</button>
+          </div>
+        </div>
+        <div id="serverListContainer" class="server-list">
+          <div class="online-empty">กำลังโหลดรายชื่อเซิร์ฟเวอร์...</div>
+        </div>
+      </div>
+
+      <!-- View B: UI ใส่เลขห้อง 6 หลัก + ปุ่มกดเล่น -->
+      <div id="onlineJoinCodeView" class="online-view hidden">
+        <div class="mode-title">ใส่เลขห้องเพื่อน (6 หลัก)</div>
+        <div class="online-sub">ดูเลขห้อง 6 หลักได้จากหน้าจอมือถือของเพื่อนหรือรูปแคป</div>
+
+        <input id="roomCodeInput" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" class="hidden-code-input">
+        <div id="codeDigitsGrid" class="code-digits-grid" aria-label="ช่องใส่เลขห้อง 6 หลัก">
+          <div class="code-digit-box active"></div>
+          <div class="code-digit-box"></div>
+          <div class="code-digit-box"></div>
+          <div class="code-digit-box"></div>
+          <div class="code-digit-box"></div>
+          <div class="code-digit-box"></div>
+        </div>
+
+        <div id="joinCodeError" class="online-error"></div>
+
+        <div class="mode-actions" style="margin-top:14px;">
+          <button class="granny-btn th-font" id="joinCodeBackBtn">ย้อนกลับ</button>
+          <button class="granny-btn th-font btn-go" id="joinCodePlayBtn">กดเล่น</button>
+        </div>
+      </div>
+
+      <!-- View C: หน้าสร้างห้อง (ชื่อเซิร์ฟเวอร์ + เลขห้อง 6 หลัก + เน็ต ms + ปุ่มเริ่มเกม) -->
+      <div id="onlineCreateView" class="online-view hidden">
+        <div class="online-right-head">
+          <div class="mode-title" style="margin:0;">ตั้งค่าห้องของคุณ</div>
+          <div class="ping-pill">เน็ต: <b id="createdPingText">-- ms</b></div>
+        </div>
+
+        <div class="create-info-grid">
+          <div class="info-box">
+            <div class="info-label">เลขห้อง 6 หลัก (ส่งให้เพื่อน)</div>
+            <div class="code-copy-row">
+              <span id="createdRoomCode" class="big-room-code">------</span>
+              <button class="copy-btn" id="copyRoomCodeBtn">คัดลอก</button>
+            </div>
+          </div>
+          <div class="info-box">
+            <div class="info-label">ผู้เล่นในห้อง</div>
+            <div id="createdPlayerCount" class="big-player-count">1 คน</div>
+          </div>
+        </div>
+
+        <label class="info-label" for="createServerNameInput" style="display:block; margin-top:8px;">ชื่อเซิร์ฟเวอร์เรา</label>
+        <input id="createServerNameInput" type="text" maxlength="24" class="online-text-input" placeholder="ตั้งชื่อห้อง...">
+
+        <div class="create-mode-row">
+          <select id="onlineModeSelect" class="online-select">
+            <option value="easy">Easy — ยายเดินช้า</option>
+            <option value="normal" selected>Normal — ยายเดินปานกลาง</option>
+            <option value="hard">Hard — เร็ว + กรงเหล็ก</option>
+            <option value="extreme">Extreme — โคตรเร็ว + กรงเหล็ก</option>
+          </select>
+          <div class="check-row nightmare-row mini-chk" id="onlineNightmareToggle">
+            <span>Nightmare</span><div class="chk-box" id="onlineNightmareChk"></div>
+          </div>
+          <div class="check-row lock-row mini-chk" id="onlineLockToggle">
+            <span>Lock</span><div class="chk-box" id="onlineLockChk"></div>
+          </div>
+        </div>
+
+        <div class="mode-actions" style="margin-top:12px;">
+          <button class="granny-btn th-font" id="createBackBtn">ยกเลิกห้อง</button>
+          <button class="granny-btn th-font btn-go" id="onlineStartGameBtn">เริ่มเกม</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 4. HUD ในเกม -->
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="topBar">
+    <div class="hud-pill" id="dayHud">Day 1 / 5</div>
+    <div id="topRightGroup">
+      <div class="hud-pill online-room-pill hidden" id="onlineRoomHud">
+        <span id="hudRoomName">เซิร์ฟเวอร์</span> |
+        ID: <b id="hudRoomId">------</b> |
+        <span id="hudPingMs">-- ms</span> |
+        <span id="hudPlayerCount">1</span> คน
+      </div>
+      <div class="hud-pill" id="objHud">
+        <span id="cageHudWrap" class="hidden">กรง: <span id="cageStatus" style="color:#ff8080;">✗</span> | </span>
+        รหัส: <span id="codeStatus" style="color:#ff8080;">✗</span> |
+        ไม้: <span id="plankStatus" style="color:#ff8080;">✗</span> |
+        กุญแจ: <span id="lockStatus" style="color:#ff8080;">✗</span>
+      </div>
+      <button id="menuBtn">MENU</button>
+    </div>
+  </div>
+
+  <div id="actionArea" class="hidden">
+    <button id="interactBtn">กดใช้งาน</button>
+  </div>
+
+  <button id="exitHideBtn" class="hidden">ออกจากที่ซ่อน</button>
+
+  <div id="bottomBar">
+    <div id="heldSlot">มือว่าง</div>
+    <button id="dropBtn" class="hidden">DROP</button>
+  </div>
+
+  <div id="joystickZone"><div id="joystickKnob"></div></div>
+</div>
+
+<div id="hideVignette"></div>
+<div id="alertEdge"></div>
+
+<!-- หน้าต่าง Pause -->
+<div id="pauseMenu" class="hidden">
+  <div class="pause-box">
+    <div style="font-family:'Creepster',serif; font-size:2rem; letter-spacing:3px; color:#ddd; margin-bottom:4px;">PAUSED</div>
+    <button class="granny-btn" id="continueBtn">Continue</button>
+    <button class="granny-btn" id="pauseMainMenuBtn">Exit / Main Menu</button>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="bloodOverlay"></div>
+<div id="fadeOverlay"></div>
+
+<!-- หน้าจอ Day 1..5 -->
+<div id="daySplash" class="hidden">
+  <div id="daySplashTitle">Day 1</div>
+  <div id="daySplashSub"></div>
+</div>
+
+<!-- ฉาก ENDING ตอนหนีออกจากบ้าน -->
+<div id="endingOverlay" class="hidden">
+  <div id="endingWord">ENDING</div>
+  <button class="granny-btn hidden" id="endingMainBtn">Main Menu</button>
+</div>
+
+<!-- หน้าจอ Game Over (ออฟไลน์: กลับหน้าหลักอย่างเดียว | ออนไลน์: มีปุ่มเริ่มเกมใหม่ในเซิร์ฟเวอร์!) -->
+<div id="endScreen" class="hidden">
+  <div id="endTitle">GAME OVER</div>
+  <div id="endSub"></div>
+  <div class="end-actions">
+    <button class="granny-btn th-font btn-go hidden" id="endRestartOnlineBtn">เริ่มเกมใหม่</button>
+    <button class="granny-btn" style="text-align:center;" id="endMainBtn">Main Menu</button>
+  </div>
+</div>
+
+<!-- หน้าจอ Exit บนเว็บ / iOS -->
+<div id="exitScreen" class="hidden">
+  <h2 style="font-size:1.5rem; margin-bottom:10px;">ออกจากเกมแล้ว</h2>
+  <p style="color:#aaa; max-width:380px; line-height:1.5; margin-bottom:20px;">
+    บน iPhone / iPad ปัดขึ้นจากขอบล่างหน้าจอเพื่อกลับสู่หน้าโฮมได้เลยครับ<br>(ระบบ iOS ไม่อนุญาตให้เว็บปิดแอปตัวเองอัตโนมัติ)
+  </p>
+  <button class="granny-btn th-font" id="reopenBtn">กลับเข้าเกม</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Three.js + Firebase Realtime Database SDK -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="online.js"></script>
+<script src="game.js"></script>
+<script src="avatar.js"></script>
+<script src="voice.js"></script>
+<script src="christmas.js"></script>
+<script src="skin.js"></script>
+<script src="menuskin.js"></script>
+<script src="login.js"></script>
+</body>
+</html>
